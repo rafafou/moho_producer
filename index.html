@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moho Producer — Production tracking built for Moho</title>
+<meta name="description" content="The production tracker the Moho animation pipeline was missing. Plan episodes, scenes, rigs and teams in one place. Coming soon.">
+<style>
+  :root{
+    --bg:#0e1014; --panel:#161922; --panel2:#1d212c; --line:#2a2f3a;
+    --txt:#e9ebf0; --muted:#9aa3b2; --accent:#ff8a3d; --accent2:#4da3ff;
+    --ok:#36c98a; --warn:#f2c14e; --danger:#e95555; --radius:14px;
+    --max:1080px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+  .accent{color:var(--accent)}
+
+  /* nav */
+  header.nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+    background:rgba(14,16,20,.72);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;gap:18px;height:62px}
+  .logo{font-weight:800;letter-spacing:.3px;font-size:18px}
+  .logo b{color:var(--accent)}
+  .nav-spacer{flex:1}
+  .langs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:999px;padding:3px}
+  .langs button{font:inherit;font-size:12px;font-weight:700;color:var(--muted);
+    background:transparent;border:0;border-radius:999px;padding:5px 11px;cursor:pointer}
+  .langs button.active{background:var(--accent);color:#1a1205}
+
+  /* hero */
+  .hero{position:relative;overflow:hidden;padding:84px 0 64px;text-align:center}
+  .hero::before{content:"";position:absolute;inset:0;
+    background:radial-gradient(900px 380px at 50% -10%, rgba(255,138,61,.18), transparent 70%),
+               radial-gradient(700px 340px at 85% 10%, rgba(77,163,255,.12), transparent 70%);
+    pointer-events:none}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+    background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.4);
+    border-radius:999px;padding:6px 14px;margin-bottom:22px}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 0 rgba(255,138,61,.6);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,138,61,.5)}70%{box-shadow:0 0 0 9px rgba(255,138,61,0)}100%{box-shadow:0 0 0 0 rgba(255,138,61,0)}}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+  .sub{font-size:clamp(16px,2.4vw,20px);color:var(--muted);max-width:620px;margin:0 auto 32px}
+
+  /* waitlist form */
+  .waitlist{display:flex;gap:10px;max-width:460px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+  .waitlist input{flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:11px;padding:14px 16px;font:inherit;font-size:15px}
+  .waitlist input:focus{outline:none;border-color:var(--accent)}
+  .btn{font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:0;border-radius:11px;
+    padding:14px 22px;background:var(--accent);color:#1a1205;transition:transform .08s ease,filter .2s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:active{transform:translateY(1px)}
+  .form-note{font-size:12.5px;color:var(--muted);margin-top:12px}
+  .thanks{color:var(--ok);font-weight:600;margin-top:14px;min-height:20px}
+
+  /* sections */
+  section{padding:64px 0}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2);margin-bottom:12px;text-align:center}
+  h2{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.01em;text-align:center;margin-bottom:16px}
+  .lead{color:var(--muted);max-width:680px;margin:0 auto 40px;text-align:center;font-size:17px}
+
+  .grid{display:grid;gap:18px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card h3{font-size:17px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .card p{color:var(--muted);font-size:14.5px}
+  .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,138,61,.14);color:var(--accent);font-size:18px;flex:none}
+
+  /* why moho block */
+  .moho{background:linear-gradient(180deg,var(--panel) 0%,rgba(22,25,34,.4) 100%)}
+  .compare{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;margin-top:8px;font-size:14.5px}
+  .compare th,.compare td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  .compare thead th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .compare thead th.col-moho{color:var(--accent)}
+  .compare tbody tr:last-child td{border-bottom:0}
+  .compare td.feat{color:var(--muted);font-weight:600;white-space:nowrap}
+  .compare .moho-cell{color:var(--txt);font-weight:600}
+  .compare .win{color:var(--ok);font-weight:700}
+  @media(max-width:680px){.compare{font-size:13px}.compare th,.compare td{padding:10px}}
+  .fairnote{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;max-width:680px;margin-left:auto;margin-right:auto;font-style:italic}
+
+  .quote{max-width:760px;margin:36px auto 0;text-align:center}
+  .quote blockquote{font-size:19px;line-height:1.5;color:var(--txt)}
+  .quote cite{display:block;margin-top:12px;color:var(--muted);font-size:14px;font-style:normal}
+
+  /* features grid */
+  .feat-grid .card h3{font-size:15.5px}
+  .badge-soon{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--accent2);border:1px solid rgba(77,163,255,.4);
+    background:rgba(77,163,255,.1);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+
+  /* cta */
+  .cta{text-align:center}
+  .cta .card{max-width:620px;margin:0 auto;padding:40px 28px}
+
+  footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--muted);font-size:13px}
+  footer .small{opacity:.7;margin-top:8px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="logo">Moho <b>Producer</b></div>
+    <div class="nav-spacer"></div>
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button data-lang="en">EN</button>
+      <button data-lang="fr">FR</button>
+      <button data-lang="es">ES</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <span class="pill"><span class="dot"></span><span data-i18n="hero.badge"></span></span>
+    <h1 data-i18n="hero.title"></h1>
+    <p class="sub" data-i18n="hero.sub"></p>
+    <form class="waitlist" id="waitlist" novalidate>
+      <input type="email" id="email" required data-i18n-ph="hero.email_ph" aria-label="email">
+      <button class="btn" type="submit" data-i18n="hero.cta"></button>
+    </form>
+    <div class="thanks" id="thanks"></div>
+    <div class="form-note" data-i18n="hero.note"></div>
+  </div>
+</section>
+
+<!-- WHY IT EXISTS -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="why.eyebrow"></div>
+    <h2 data-i18n="why.title"></h2>
+    <p class="lead" data-i18n="why.lead"></p>
+    <div class="grid g3">
+      <div class="card">
+        <h3><span class="ico">🧩</span><span data-i18n="why.c1_t"></span></h3>
+        <p data-i18n="why.c1_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">📋</span><span data-i18n="why.c2_t"></span></h3>
+        <p data-i18n="why.c2_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🔗</span><span data-i18n="why.c3_t"></span></h3>
+        <p data-i18n="why.c3_d"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY MOHO vs HARMONY -->
+<section class="moho">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="moho.eyebrow"></div>
+    <h2 data-i18n="moho.title"></h2>
+    <p class="lead" data-i18n="moho.lead"></p>
+
+    <div class="grid g3" style="margin-bottom:30px">
+      <div class="card">
+        <h3><span class="ico">💸</span><span data-i18n="moho.b1_t"></span></h3>
+        <p data-i18n="moho.b1_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🦴</span><span data-i18n="moho.b2_t"></span></h3>
+        <p data-i18n="moho.b2_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🚀</span><span data-i18n="moho.b3_t"></span></h3>
+        <p data-i18n="moho.b3_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🏆</span><span data-i18n="moho.b4_t"></span></h3>
+        <p data-i18n="moho.b4_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🎮</span><span data-i18n="moho.b5_t"></span></h3>
+        <p data-i18n="moho.b5_d"></p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">⚙️</span><span data-i18n="moho.b6_t"></span></h3>
+        <p data-i18n="moho.b6_d"></p>
+      </div>
+    </div>
+
+    <table class="compare">
+      <thead>
+        <tr>
+          <th data-i18n="cmp.h_feature"></th>
+          <th class="col-moho">Moho Pro 14</th>
+          <th data-i18n="cmp.h_harmony"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="feat" data-i18n="cmp.r_price"></td>
+          <td class="moho-cell"><span class="win">$399.99</span> · <span data-i18n="cmp.price_moho"></span></td>
+          <td data-i18n="cmp.price_harmony"></td>
+        </tr>
+        <tr>
+          <td class="feat" data-i18n="cmp.r_rigging"></td>
+          <td class="moho-cell" data-i18n="cmp.rig_moho"></td>
+          <td data-i18n="cmp.rig_harmony"></td>
+        </tr>
+        <tr>
+          <td class="feat" data-i18n="cmp.r_learn"></td>
+          <td class="moho-cell" data-i18n="cmp.learn_moho"></td>
+          <td data-i18n="cmp.learn_harmony"></td>
+        </tr>
+        <tr>
+          <td class="feat" data-i18n="cmp.r_best"></td>
+          <td class="moho-cell" data-i18n="cmp.best_moho"></td>
+          <td data-i18n="cmp.best_harmony"></td>
+        </tr>
+        <tr>
+          <td class="feat" data-i18n="cmp.r_script"></td>
+          <td class="moho-cell">Lua 5.4.4</td>
+          <td data-i18n="cmp.script_harmony"></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="fairnote" data-i18n="moho.fair"></p>
+
+    <div class="quote">
+      <blockquote data-i18n="moho.quote"></blockquote>
+      <cite data-i18n="moho.quote_by"></cite>
+    </div>
+  </div>
+</section>
+
+<!-- TOOL FEATURES -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="feat.eyebrow"></div>
+    <h2 data-i18n="feat.title"></h2>
+    <p class="lead" data-i18n="feat.lead"></p>
+    <div class="grid g3 feat-grid">
+      <div class="card"><h3><span class="ico">🗂️</span><span data-i18n="feat.f1_t"></span></h3><p data-i18n="feat.f1_d"></p></div>
+      <div class="card"><h3><span class="ico">🎭</span><span data-i18n="feat.f2_t"></span></h3><p data-i18n="feat.f2_d"></p></div>
+      <div class="card"><h3><span class="ico">🎬</span><span data-i18n="feat.f3_t"></span></h3><p data-i18n="feat.f3_d"></p></div>
+      <div class="card"><h3><span class="ico">👥</span><span data-i18n="feat.f4_t"></span></h3><p data-i18n="feat.f4_d"></p></div>
+      <div class="card"><h3><span class="ico">📊</span><span data-i18n="feat.f5_t"></span></h3><p data-i18n="feat.f5_d"></p></div>
+      <div class="card"><h3><span class="ico">🪄</span><span data-i18n="feat.f6_t"></span></h3><p data-i18n="feat.f6_d"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP / FUTURE FEATURES -->
+<section class="moho">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="roadmap.eyebrow"></div>
+    <h2 data-i18n="roadmap.title"></h2>
+    <p class="lead" data-i18n="roadmap.lead"></p>
+    <div class="grid g3 feat-grid">
+      <div class="card"><h3><span class="ico">📅</span><span data-i18n="roadmap.r1_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r1_d"></p></div>
+      <div class="card"><h3><span class="ico">📈</span><span data-i18n="roadmap.r2_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r2_d"></p></div>
+      <div class="card"><h3><span class="ico">✅</span><span data-i18n="roadmap.r3_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r3_d"></p></div>
+      <div class="card"><h3><span class="ico">☀️</span><span data-i18n="roadmap.r4_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r4_d"></p></div>
+      <div class="card"><h3><span class="ico">🔔</span><span data-i18n="roadmap.r5_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r5_d"></p></div>
+      <div class="card"><h3><span class="ico">🔗</span><span data-i18n="roadmap.r6_t"></span><span class="badge-soon" data-i18n="roadmap.soon"></span></h3><p data-i18n="roadmap.r6_d"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="wrap">
+    <div class="card">
+      <div class="eyebrow" data-i18n="cta.eyebrow"></div>
+      <h2 data-i18n="cta.title"></h2>
+      <p class="lead" style="margin-bottom:26px" data-i18n="cta.lead"></p>
+      <form class="waitlist" id="waitlist2" novalidate>
+        <input type="email" id="email2" required data-i18n-ph="hero.email_ph" aria-label="email">
+        <button class="btn" type="submit" data-i18n="hero.cta"></button>
+      </form>
+      <div class="thanks" id="thanks2"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© <span id="year"></span> Moho Producer — <span data-i18n="footer.tag"></span></div>
+    <div class="small" data-i18n="footer.disclaimer"></div>
+  </div>
+</footer>
+
+<script>
+/* ---------------- i18n dictionary ---------------- */
+const I18N = {
+  en: {
+    "hero.badge":"Coming soon",
+    "hero.title":"The production tracker built for Moho.",
+    "hero.sub":"Plan episodes, scenes, rigs and your team in one place — the “Producer” the Moho pipeline never had. Be first to try it.",
+    "hero.email_ph":"your@email.com",
+    "hero.cta":"Join the waitlist",
+    "hero.note":"No spam. One email when it launches. Unsubscribe anytime.",
+    "why.eyebrow":"Why this exists",
+    "why.title":"Moho deserved a real producer.",
+    "why.lead":"Toon Boom studios have Producer to plan their shows. Moho animators have… spreadsheets, scattered folders and group chats. Moho Producer closes that gap.",
+    "why.c1_t":"The missing piece",
+    "why.c1_d":"There is no production-tracking tool built for Moho. Teams improvise with Excel and Drive. We built the one Moho was missing.",
+    "why.c2_t":"Made by an animator",
+    "why.c2_d":"Designed by someone who spent 10 years in 2D studios — it speaks the real language of shots, rigs, retakes and casting.",
+    "why.c3_t":"Talks to Moho",
+    "why.c3_d":"Create scenes from templates and push the right rig files straight to Moho through its Lua scripting. Your tracker and your software, connected.",
+    "moho.eyebrow":"Moho vs Toon Boom Harmony",
+    "moho.title":"Why teams are switching to Moho.",
+    "moho.lead":"If you’re weighing Moho against Harmony, here’s the honest case — based on current pricing and features.",
+    "moho.b1_t":"Own it, don’t rent it",
+    "moho.b1_d":"Moho Pro is a one-time $399.99 perpetual license — no subscription, ever. Harmony bills $24–$112 every month, indefinitely.",
+    "moho.b2_t":"Rigging that feels like magic",
+    "moho.b2_d":"Smart Bones, Vitruvian bones, FK/IK — directors literally call Moho’s rigging their “secret weapon.” Rig a character in minutes.",
+    "moho.b3_t":"Productive in a week",
+    "moho.b3_d":"An intuitive, drag-and-drop interface and a free 38-video course get you animating fast — without Harmony’s steep ramp.",
+    "moho.b4_t":"Proven on the big screen",
+    "moho.b4_d":"Used by Cartoon Saloon on Wolfwalkers, Song of the Sea, The Breadwinner and Puffin Rock — Oscar- and Golden-Globe-nominated films.",
+    "moho.b5_t":"Beyond animation",
+    "moho.b5_d":"Moho 14.4 exports rigs and characters to Unity, Unreal, Godot and Blender — your art isn’t locked in.",
+    "moho.b6_t":"Yours to extend",
+    "moho.b6_d":"A full Lua 5.4.4 scripting interface lets you automate and customize — the same bridge Moho Producer uses to build your scenes.",
+    "cmp.h_feature":"",
+    "cmp.h_harmony":"Toon Boom Harmony",
+    "cmp.r_price":"Price",
+    "cmp.price_moho":"perpetual, no subscription",
+    "cmp.price_harmony":"$24–$112 / month subscription (or $390–$2,035 one-time)",
+    "cmp.r_rigging":"Rigging",
+    "cmp.rig_moho":"Smart Bones — fast, intuitive, “secret weapon”",
+    "cmp.rig_harmony":"Deep deformers, but a longer road",
+    "cmp.r_learn":"Learning curve",
+    "cmp.learn_moho":"Gentle — productive within a week",
+    "cmp.learn_harmony":"Steep, professional-grade",
+    "cmp.r_best":"Best for",
+    "cmp.best_moho":"Indie, solo & small studios",
+    "cmp.best_harmony":"Large studios & big pipelines",
+    "cmp.r_script":"Scripting",
+    "cmp.script_harmony":"Studio scripting",
+    "moho.fair":"To be fair: Harmony remains a powerhouse for large studios with deep compositing pipelines. Moho Producer is built for the indie and small-studio teams Moho serves best.",
+    "moho.quote":"“We always call Moho our secret weapon. After seeing it in action, I just wanted to use it more and more.”",
+    "moho.quote_by":"— Tomm Moore, director of Song of the Sea, co-director of Wolfwalkers (Cartoon Saloon)",
+    "feat.eyebrow":"Inside the tool",
+    "feat.title":"Everything your Moho production needs.",
+    "feat.lead":"One clean workspace, multilingual, no subscription, runs from a folder.",
+    "feat.f1_t":"Projects → scenes",
+    "feat.f1_d":"Organize episodes, sequences and scenes in a clear tree, with status at a glance.",
+    "feat.f2_t":"Rigs & assets",
+    "feat.f2_d":"Version your rigs and assets, and link them together like a real asset breakdown.",
+    "feat.f3_t":"Casting & review",
+    "feat.f3_d":"Cast assets into scenes and leave frame-accurate notes on each shot.",
+    "feat.f4_t":"Team & roles",
+    "feat.f4_d":"Add your crew with roles and assign scenes to the right person.",
+    "feat.f5_t":"Progress dashboard",
+    "feat.f5_d":"See who has what, status breakdowns and completion percentage per person.",
+    "feat.f6_t":"Scene generation",
+    "feat.f6_d":"Create Moho scenes from your own templates, with the cast rig files attached.",
+    "roadmap.eyebrow":"Roadmap",
+    "roadmap.title":"Everything a studio Producer does — for Moho.",
+    "roadmap.lead":"The essentials are already here. Next, we’re bringing Moho Producer to full parity with the production tools big Toon Boom studios rely on.",
+    "roadmap.soon":"Coming soon",
+    "roadmap.r1_t":"Scheduling & deadlines",
+    "roadmap.r1_d":"Plan your production calendar, set episode and scene deadlines, and see the whole timeline at a glance.",
+    "roadmap.r2_t":"Reports & analytics",
+    "roadmap.r2_d":"Real-time progress reports, productivity insights and automatic bottleneck detection — the numbers producers live by.",
+    "roadmap.r3_t":"Approval workflow",
+    "roadmap.r3_d":"Formal review and sign-off: submit a shot, get it approved or sent back, with a full status trail.",
+    "roadmap.r4_t":"“My day” artist view",
+    "roadmap.r4_d":"Each artist opens the app and sees exactly their tasks and priorities for the day.",
+    "roadmap.r5_t":"Notifications & live updates",
+    "roadmap.r5_d":"Get notified when a scene is assigned, approved or needs a retake — and watch dashboards refresh in real time.",
+    "roadmap.r6_t":"Shareable client review",
+    "roadmap.r6_d":"Send a private link so clients can watch and annotate shots frame-by-frame — no account required.",
+    "cta.eyebrow":"Be first",
+    "cta.title":"Want early access?",
+    "cta.lead":"Leave your email and you’ll be among the first to try Moho Producer when it opens.",
+    "footer.tag":"Production tracking for the Moho pipeline.",
+    "footer.disclaimer":"Moho is a trademark of Lost Marble LLC. Toon Boom and Harmony are trademarks of Toon Boom Animation Inc. Moho Producer is an independent project, not affiliated with or endorsed by either company."
+  },
+  fr: {
+    "hero.badge":"Bientôt disponible",
+    "hero.title":"Le suivi de production conçu pour Moho.",
+    "hero.sub":"Planifiez épisodes, scènes, rigs et équipe au même endroit — le « Producer » qui manquait à Moho. Soyez les premiers à l’essayer.",
+    "hero.email_ph":"votre@email.com",
+    "hero.cta":"Rejoindre la liste",
+    "hero.note":"Pas de spam. Un seul courriel au lancement. Désabonnement à tout moment.",
+    "why.eyebrow":"Pourquoi cet outil",
+    "why.title":"Moho méritait un vrai producer.",
+    "why.lead":"Les studios Toon Boom ont Producer pour planifier leurs séries. Les animateurs Moho ont… des tableurs, des dossiers éparpillés et des groupes de discussion. Moho Producer comble ce vide.",
+    "why.c1_t":"La pièce manquante",
+    "why.c1_d":"Il n’existe aucun outil de suivi de production pensé pour Moho. Les équipes improvisent avec Excel et Drive. On a bâti celui qui manquait.",
+    "why.c2_t":"Fait par un animateur",
+    "why.c2_d":"Conçu par quelqu’un qui a passé 10 ans en studio 2D — il parle le vrai langage des plans, des rigs, des retakes et du casting.",
+    "why.c3_t":"Connecté à Moho",
+    "why.c3_d":"Créez des scènes depuis des modèles et envoyez les bons fichiers de rig directement dans Moho via son scripting Lua. Votre suivi et votre logiciel, reliés.",
+    "moho.eyebrow":"Moho vs Toon Boom Harmony",
+    "moho.title":"Pourquoi les équipes passent à Moho.",
+    "moho.lead":"Si vous hésitez entre Moho et Harmony, voici le vrai comparatif — basé sur les prix et fonctionnalités actuels.",
+    "moho.b1_t":"On le possède, on ne le loue pas",
+    "moho.b1_d":"Moho Pro, c’est une licence perpétuelle à 399,99 $ payée une seule fois — aucun abonnement, jamais. Harmony facture 24 à 112 $ chaque mois, indéfiniment.",
+    "moho.b2_t":"Un rigging magique",
+    "moho.b2_d":"Smart Bones, os Vitruviens, FK/IK — des réalisateurs appellent littéralement le rigging de Moho leur « arme secrète ». Riggez un personnage en quelques minutes.",
+    "moho.b3_t":"Productif en une semaine",
+    "moho.b3_d":"Une interface intuitive en glisser-déposer et une formation gratuite de 38 vidéos vous font animer vite — sans la courbe abrupte d’Harmony.",
+    "moho.b4_t":"Éprouvé au grand écran",
+    "moho.b4_d":"Utilisé par Cartoon Saloon sur Wolfwalkers, Le Chant de la mer, The Breadwinner et Puffin Rock — des films nommés aux Oscars et aux Golden Globes.",
+    "moho.b5_t":"Au-delà de l’animation",
+    "moho.b5_d":"Moho 14.4 exporte rigs et personnages vers Unity, Unreal, Godot et Blender — votre travail n’est pas verrouillé.",
+    "moho.b6_t":"Personnalisable",
+    "moho.b6_d":"Une interface de scripting Lua 5.4.4 complète permet d’automatiser et de personnaliser — le pont même qu’utilise Moho Producer pour créer vos scènes.",
+    "cmp.h_feature":"",
+    "cmp.h_harmony":"Toon Boom Harmony",
+    "cmp.r_price":"Prix",
+    "cmp.price_moho":"perpétuel, sans abonnement",
+    "cmp.price_harmony":"24–112 $/mois en abonnement (ou 390–2 035 $ une fois)",
+    "cmp.r_rigging":"Rigging",
+    "cmp.rig_moho":"Smart Bones — rapide, intuitif, « arme secrète »",
+    "cmp.rig_harmony":"Déformeurs profonds, mais plus long à maîtriser",
+    "cmp.r_learn":"Courbe d’apprentissage",
+    "cmp.learn_moho":"Douce — productif en une semaine",
+    "cmp.learn_harmony":"Abrupte, de niveau professionnel",
+    "cmp.r_best":"Idéal pour",
+    "cmp.best_moho":"Indés, solos et petits studios",
+    "cmp.best_harmony":"Grands studios et gros pipelines",
+    "cmp.r_script":"Scripting",
+    "cmp.script_harmony":"Scripting studio",
+    "moho.fair":"Soyons justes : Harmony reste une référence pour les grands studios aux pipelines de compositing poussés. Moho Producer s’adresse aux équipes indés et petits studios que Moho sert le mieux.",
+    "moho.quote":"« On appelle toujours Moho notre arme secrète. Après l’avoir vu à l’œuvre, je n’ai eu qu’une envie : l’utiliser de plus en plus. »",
+    "moho.quote_by":"— Tomm Moore, réalisateur du Chant de la mer, co-réalisateur de Wolfwalkers (Cartoon Saloon)",
+    "feat.eyebrow":"Dans l’outil",
+    "feat.title":"Tout ce dont votre production Moho a besoin.",
+    "feat.lead":"Un espace de travail clair, multilingue, sans abonnement, qui tourne depuis un dossier.",
+    "feat.f1_t":"Projets → scènes",
+    "feat.f1_d":"Organisez épisodes, séquences et scènes dans une arborescence claire, avec le statut en un coup d’œil.",
+    "feat.f2_t":"Rigs et assets",
+    "feat.f2_d":"Versionnez vos rigs et assets, et reliez-les entre eux comme un vrai breakdown.",
+    "feat.f3_t":"Casting et révision",
+    "feat.f3_d":"Castez des assets dans les scènes et laissez des notes précises image par image.",
+    "feat.f4_t":"Équipe et rôles",
+    "feat.f4_d":"Ajoutez votre équipe avec ses rôles et assignez les scènes à la bonne personne.",
+    "feat.f5_t":"Tableau d’avancement",
+    "feat.f5_d":"Voyez qui a quoi, la répartition des statuts et le pourcentage d’avancement par personne.",
+    "feat.f6_t":"Génération de scènes",
+    "feat.f6_d":"Créez des scènes Moho depuis vos propres modèles, avec les fichiers de rig castés attachés.",
+    "roadmap.eyebrow":"Feuille de route",
+    "roadmap.title":"Tout ce que fait un Producer de studio — pour Moho.",
+    "roadmap.lead":"L’essentiel est déjà là. Ensuite, on amène Moho Producer à parité complète avec les outils de production dont dépendent les grands studios Toon Boom.",
+    "roadmap.soon":"Bientôt",
+    "roadmap.r1_t":"Planning & échéances",
+    "roadmap.r1_d":"Planifiez votre calendrier de production, fixez les échéances par épisode et par scène, et visualisez toute la timeline d’un coup d’œil.",
+    "roadmap.r2_t":"Rapports & analytics",
+    "roadmap.r2_d":"Rapports d’avancement en temps réel, indicateurs de productivité et détection automatique des goulots — les chiffres dont vivent les producteurs.",
+    "roadmap.r3_t":"Flux d’approbation",
+    "roadmap.r3_d":"Révision et validation formelles : soumettez un plan, faites-le approuver ou renvoyer, avec un historique de statut complet.",
+    "roadmap.r4_t":"Vue « ma journée »",
+    "roadmap.r4_d":"Chaque artiste ouvre l’appli et voit exactement ses tâches et priorités du jour.",
+    "roadmap.r5_t":"Notifications & mises à jour en direct",
+    "roadmap.r5_d":"Soyez prévenu quand une scène est assignée, approuvée ou à corriger — et voyez les tableaux de bord se rafraîchir en temps réel.",
+    "roadmap.r6_t":"Révision client partageable",
+    "roadmap.r6_d":"Envoyez un lien privé pour que les clients visionnent et annotent les plans image par image — sans créer de compte.",
+    "cta.eyebrow":"Soyez les premiers",
+    "cta.title":"Envie d’un accès anticipé ?",
+    "cta.lead":"Laissez votre courriel et vous serez parmi les premiers à essayer Moho Producer à son ouverture.",
+    "footer.tag":"Le suivi de production pour le pipeline Moho.",
+    "footer.disclaimer":"Moho est une marque de Lost Marble LLC. Toon Boom et Harmony sont des marques de Toon Boom Animation Inc. Moho Producer est un projet indépendant, sans affiliation ni approbation de ces sociétés."
+  },
+  es: {
+    "hero.badge":"Próximamente",
+    "hero.title":"El seguimiento de producción hecho para Moho.",
+    "hero.sub":"Planifica episodios, escenas, rigs y tu equipo en un solo lugar — el «Producer» que a Moho le faltaba. Sé de los primeros en probarlo.",
+    "hero.email_ph":"tu@email.com",
+    "hero.cta":"Unirme a la lista",
+    "hero.note":"Sin spam. Un solo correo al lanzar. Cancela cuando quieras.",
+    "why.eyebrow":"Por qué existe",
+    "why.title":"Moho merecía un producer de verdad.",
+    "why.lead":"Los estudios de Toon Boom tienen Producer para planificar sus series. Los animadores de Moho tienen… hojas de cálculo, carpetas dispersas y chats de grupo. Moho Producer cierra esa brecha.",
+    "why.c1_t":"La pieza que faltaba",
+    "why.c1_d":"No existe una herramienta de seguimiento de producción pensada para Moho. Los equipos improvisan con Excel y Drive. Construimos la que faltaba.",
+    "why.c2_t":"Hecho por un animador",
+    "why.c2_d":"Diseñado por alguien con 10 años en estudios 2D — habla el lenguaje real de planos, rigs, retakes y casting.",
+    "why.c3_t":"Conectado con Moho",
+    "why.c3_d":"Crea escenas desde plantillas y envía los archivos de rig correctos directamente a Moho mediante su scripting en Lua. Tu seguimiento y tu software, conectados.",
+    "moho.eyebrow":"Moho vs Toon Boom Harmony",
+    "moho.title":"Por qué los equipos se pasan a Moho.",
+    "moho.lead":"Si dudas entre Moho y Harmony, aquí tienes la comparación honesta — según precios y funciones actuales.",
+    "moho.b1_t":"Es tuyo, no lo alquilas",
+    "moho.b1_d":"Moho Pro es una licencia perpetua de 399,99 $ de pago único — sin suscripción, nunca. Harmony cobra de 24 a 112 $ cada mes, indefinidamente.",
+    "moho.b2_t":"Un rigging que parece magia",
+    "moho.b2_d":"Smart Bones, huesos Vitruvianos, FK/IK — directores llaman al rigging de Moho su «arma secreta». Riggea un personaje en minutos.",
+    "moho.b3_t":"Productivo en una semana",
+    "moho.b3_d":"Una interfaz intuitiva de arrastrar y soltar y un curso gratuito de 38 vídeos te ponen a animar rápido — sin la curva empinada de Harmony.",
+    "moho.b4_t":"Probado en la gran pantalla",
+    "moho.b4_d":"Usado por Cartoon Saloon en Wolfwalkers, La canción del mar, The Breadwinner y Puffin Rock — películas nominadas al Óscar y al Globo de Oro.",
+    "moho.b5_t":"Más allá de la animación",
+    "moho.b5_d":"Moho 14.4 exporta rigs y personajes a Unity, Unreal, Godot y Blender — tu trabajo no queda bloqueado.",
+    "moho.b6_t":"Tuyo para ampliar",
+    "moho.b6_d":"Una interfaz de scripting Lua 5.4.4 completa permite automatizar y personalizar — el mismo puente que Moho Producer usa para crear tus escenas.",
+    "cmp.h_feature":"",
+    "cmp.h_harmony":"Toon Boom Harmony",
+    "cmp.r_price":"Precio",
+    "cmp.price_moho":"perpetuo, sin suscripción",
+    "cmp.price_harmony":"24–112 $/mes por suscripción (o 390–2.035 $ pago único)",
+    "cmp.r_rigging":"Rigging",
+    "cmp.rig_moho":"Smart Bones — rápido, intuitivo, «arma secreta»",
+    "cmp.rig_harmony":"Deformadores profundos, pero camino más largo",
+    "cmp.r_learn":"Curva de aprendizaje",
+    "cmp.learn_moho":"Suave — productivo en una semana",
+    "cmp.learn_harmony":"Empinada, de nivel profesional",
+    "cmp.r_best":"Ideal para",
+    "cmp.best_moho":"Indies, solistas y estudios pequeños",
+    "cmp.best_harmony":"Grandes estudios y pipelines extensos",
+    "cmp.r_script":"Scripting",
+    "cmp.script_harmony":"Scripting de estudio",
+    "moho.fair":"Para ser justos: Harmony sigue siendo una potencia para grandes estudios con pipelines de composición profundos. Moho Producer está hecho para los equipos indie y pequeños estudios a los que Moho sirve mejor.",
+    "moho.quote":"«Siempre llamamos a Moho nuestra arma secreta. Tras verlo en acción, solo quería usarlo más y más.»",
+    "moho.quote_by":"— Tomm Moore, director de La canción del mar, codirector de Wolfwalkers (Cartoon Saloon)",
+    "feat.eyebrow":"Por dentro",
+    "feat.title":"Todo lo que tu producción en Moho necesita.",
+    "feat.lead":"Un espacio de trabajo limpio, multilingüe, sin suscripción, que corre desde una carpeta.",
+    "feat.f1_t":"Proyectos → escenas",
+    "feat.f1_d":"Organiza episodios, secuencias y escenas en un árbol claro, con el estado de un vistazo.",
+    "feat.f2_t":"Rigs y assets",
+    "feat.f2_d":"Versiona tus rigs y assets, y vincúlalos entre sí como un verdadero breakdown.",
+    "feat.f3_t":"Casting y revisión",
+    "feat.f3_d":"Asigna assets a las escenas y deja notas precisas cuadro por cuadro.",
+    "feat.f4_t":"Equipo y roles",
+    "feat.f4_d":"Añade a tu equipo con sus roles y asigna las escenas a la persona correcta.",
+    "feat.f5_t":"Panel de avance",
+    "feat.f5_d":"Mira quién tiene qué, el desglose de estados y el porcentaje de avance por persona.",
+    "feat.f6_t":"Generación de escenas",
+    "feat.f6_d":"Crea escenas de Moho desde tus propias plantillas, con los archivos de rig asignados adjuntos.",
+    "roadmap.eyebrow":"Hoja de ruta",
+    "roadmap.title":"Todo lo que hace un Producer de estudio — para Moho.",
+    "roadmap.lead":"Lo esencial ya está aquí. Después, llevaremos Moho Producer a paridad total con las herramientas de producción en las que confían los grandes estudios de Toon Boom.",
+    "roadmap.soon":"Próximamente",
+    "roadmap.r1_t":"Calendario y plazos",
+    "roadmap.r1_d":"Planifica tu calendario de producción, fija plazos por episodio y escena, y ve toda la línea de tiempo de un vistazo.",
+    "roadmap.r2_t":"Informes y analíticas",
+    "roadmap.r2_d":"Informes de avance en tiempo real, métricas de productividad y detección automática de cuellos de botella — los números que todo productor necesita.",
+    "roadmap.r3_t":"Flujo de aprobación",
+    "roadmap.r3_d":"Revisión y aprobación formales: envía un plano, apruébalo o devuélvelo, con un historial de estado completo.",
+    "roadmap.r4_t":"Vista «mi día»",
+    "roadmap.r4_d":"Cada artista abre la app y ve exactamente sus tareas y prioridades del día.",
+    "roadmap.r5_t":"Notificaciones y actualizaciones en vivo",
+    "roadmap.r5_d":"Recibe avisos cuando una escena se asigna, aprueba o necesita retoma — y mira los paneles actualizarse en tiempo real.",
+    "roadmap.r6_t":"Revisión de cliente compartible",
+    "roadmap.r6_d":"Envía un enlace privado para que los clientes vean y anoten los planos cuadro por cuadro — sin necesidad de cuenta.",
+    "cta.eyebrow":"Sé el primero",
+    "cta.title":"¿Quieres acceso anticipado?",
+    "cta.lead":"Deja tu correo y estarás entre los primeros en probar Moho Producer cuando abra.",
+    "footer.tag":"Seguimiento de producción para el pipeline de Moho.",
+    "footer.disclaimer":"Moho es una marca de Lost Marble LLC. Toon Boom y Harmony son marcas de Toon Boom Animation Inc. Moho Producer es un proyecto independiente, sin afiliación ni respaldo de dichas empresas."
+  }
+};
+
+/* ---------------- language handling ---------------- */
+const SUPPORTED = ["en","fr","es"];
+const STORE_KEY = "mohoLandingLang";
+
+function detectLang(){
+  const saved = localStorage.getItem(STORE_KEY);
+  if (saved && SUPPORTED.includes(saved)) return saved;
+  const nav = (navigator.language || "en").slice(0,2).toLowerCase();
+  return SUPPORTED.includes(nav) ? nav : "en"; // English default; French only if the browser is French
+}
+
+function applyLang(lang){
+  const dict = I18N[lang] || I18N.en;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k = el.getAttribute("data-i18n");
+    if (dict[k] !== undefined) el.textContent = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{
+    const k = el.getAttribute("data-i18n-ph");
+    if (dict[k] !== undefined) el.setAttribute("placeholder", dict[k]);
+  });
+  document.querySelectorAll("#langs button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+  try { localStorage.setItem(STORE_KEY, lang); } catch(e){}
+}
+
+document.getElementById("langs").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-lang]");
+  if (b) applyLang(b.dataset.lang);
+});
+
+/* ---------------- waitlist (front-only placeholder) ---------------- */
+function wireForm(formId, emailId, thanksId){
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("submit", e=>{
+    e.preventDefault();
+    const email = document.getElementById(emailId).value.trim();
+    const lang = document.documentElement.lang;
+    const ok = { en:"Thanks! You’re on the list — we’ll email you at launch.",
+                 fr:"Merci ! Vous êtes sur la liste — on vous écrit au lancement.",
+                 es:"¡Gracias! Estás en la lista — te escribiremos al lanzar." };
+    const bad = { en:"Please enter a valid email.",
+                  fr:"Veuillez saisir un courriel valide.",
+                  es:"Introduce un correo válido." };
+    const t = document.getElementById(thanksId);
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    t.style.color = valid ? "var(--ok)" : "var(--danger)";
+    t.textContent = valid ? (ok[lang]||ok.en) : (bad[lang]||bad.en);
+    if (valid) form.reset();
+  });
+}
+
+/* ---------------- init ---------------- */
+document.getElementById("year").textContent = new Date().getFullYear();
+wireForm("waitlist","email","thanks");
+wireForm("waitlist2","email2","thanks2");
+applyLang(detectLang());
+</script>
+</body>
+</html>
